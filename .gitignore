@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Data created when running standalone (database, thumbnails, trash, notes)
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+thumbs/
+trash/
+lora-docs/
+object_info.json
+
+# Local settings (copy config.example.json to config.json)
+config.json
+
+# Logs and editor / OS files
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

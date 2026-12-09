@@ -1,0 +1,8 @@
+{
+  "comfy_dir": "C:/ComfyUI",
+  "comfy_url": "http://127.0.0.1:8188",
+  "data_dir": "./data",
+  "exclude_dirs": ["temp"],
+  "host": "127.0.0.1",
+  "port": 8190
+}

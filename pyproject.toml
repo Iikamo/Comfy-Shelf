@@ -1,0 +1,15 @@
+[project]
+name = "comfy-shelf"
+description = "Browse your ComfyUI outputs by LoRA, keep LoRA how-to notes, export workflows and re-generate with changed settings."
+version = "0.1.0"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+dependencies = ["Pillow>=9.0"]
+
+[project.urls]
+Repository = "https://github.com/Iikamo/Comfy-Shelf"
+
+[tool.comfy]
+PublisherId = "YOUR_PUBLISHER_ID"  # set this before publishing to the Comfy Registry
+DisplayName = "Comfy Shelf"
+Icon = ""
