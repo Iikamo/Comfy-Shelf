@@ -10,8 +10,10 @@ Security model (the gallery can write files into ComfyUI and queue generations):
 - if an Origin header is present it must match the Host.
 - the standalone server also rejects unknown Host names (DNS rebinding), unless it listens on all interfaces.
 """
+import ipaddress
 import json
 import mimetypes
+import re
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,6 +22,27 @@ from .store import GalleryError
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
+
+# sent with every response: no framing (clickjacking), scripts only from our own files
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                               "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+                               "form-action 'none'; frame-ancestors 'none'",
+}
+JOB_ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+
+
+def is_loopback(host):
+    host = (host or "").strip().strip("[]").lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 @dataclass
@@ -130,6 +153,8 @@ def _get(g, parts, q):
     if what == "editable" and arg:
         return js(g.editable(int(arg)))
     if what == "job" and arg:
+        if not JOB_ID.match(arg):
+            return error("bad_request", "job id")
         return js(g.job(arg))
     if what == "saved_workflow" and arg:
         text, name = g.saved_workflow(int(arg))

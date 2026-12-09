@@ -25,10 +25,15 @@ def _setup():
         from comfy.cli_args import args
         port = args.port
         tls = bool(getattr(args, "tls_keyfile", None))
+        listen = [h.strip() for h in str(args.listen or "127.0.0.1").split(",") if h.strip()]
     except Exception:
-        port, tls = 8188, False
+        port, tls, listen = 8188, False, ["127.0.0.1"]
 
-    from .core.api import dispatch
+    from .core.api import LOCAL_HOSTS, SECURITY_HEADERS, dispatch, is_loopback
+
+    # ComfyUI only compares Origin with Host, which a DNS-rebinding page passes. When ComfyUI listens on this PC
+    # only, accept local host names only; with --listen on the network the user chose to expose it.
+    allowed_hosts = set(LOCAL_HOSTS) if all(is_loopback(h) for h in listen) else None
     from .core.config import Config
     from .core.store import Gallery
 
@@ -45,7 +50,6 @@ def _setup():
         lora_dirs=folder_paths.get_folder_paths("loras"),
         comfy_url=f"{'https' if tls else 'http'}://127.0.0.1:{port}",
         triggers_file=triggers,
-        check_host=False,  # ComfyUI decides who may connect
     )
     gallery = Gallery(cfg)
     routes = PromptServer.instance.routes
@@ -57,8 +61,8 @@ def _setup():
         body = await request.read() if request.method == "POST" else b""
         loop = asyncio.get_running_loop()
         r = await loop.run_in_executor(None, dispatch, gallery, request.method, "/" + sub,
-                                       dict(request.query), dict(request.headers), body, None)
-        headers = {"X-Content-Type-Options": "nosniff", **r.headers}
+                                       dict(request.query), dict(request.headers), body, allowed_hosts)
+        headers = {**SECURITY_HEADERS, **r.headers}
         if r.file:
             return web.FileResponse(r.file, status=r.status, headers={**headers, "Content-Type": r.content_type})
         return web.Response(status=r.status, body=r.body, headers={**headers, "Content-Type": r.content_type})

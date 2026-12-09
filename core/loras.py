@@ -211,7 +211,7 @@ def parse_doc_file(text):
 
 def render_doc_file(name, d):
     def q(v):
-        v = str(v)
+        v = " ".join(str(v).splitlines()).strip()
         return f'"{v}"' if v[:1] in "@'\"#!&*[{>|%`" or ": " in v else v
 
     fmt = lambda v: "" if v is None else (f"{v:g}" if isinstance(v, float) else str(v))

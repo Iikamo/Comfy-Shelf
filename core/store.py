@@ -758,6 +758,8 @@ class Gallery:
         folder.mkdir(parents=True, exist_ok=True)
         stem = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "_", name or Path(self._row(img_id)["filename"]).stem).strip(" .")
         stem = stem[:120] or "workflow"
+        if re.fullmatch(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", stem, re.I):
+            stem = "_" + stem
         dst, n = folder / f"{stem}.json", 2
         while dst.exists():
             dst, n = folder / f"{stem}_{n}.json", n + 1

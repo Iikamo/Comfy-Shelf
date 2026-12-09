@@ -102,6 +102,10 @@ The gallery can write workflow files into ComfyUI and queue generations, so:
 - Cross-origin `Origin` headers are rejected.
 - The standalone server rejects unknown `Host` names, to guard against DNS rebinding.
 - File access is limited to the configured output folder.
+- As a custom node it also rejects unknown `Host` names while ComfyUI listens only on this PC. ComfyUI's own check compares Origin with Host only, so this closes the DNS-rebinding gap for the gallery.
+- Pages cannot be embedded in other sites (`X-Frame-Options`, CSP `frame-ancestors`), and the CSP allows scripts from the gallery's own files only.
+
+**Re-generate runs the graph stored in the image.** Only re-generate images you made yourself. An image from someone else can carry any graph, including nodes from custom packs you have installed.
 
 There is **no login**. Do not expose it to the internet. `--host 0.0.0.0` makes it reachable to everyone on your network.
 
