@@ -108,8 +108,21 @@ select.sel { width: auto; height: 40px; padding: 0 12px; border-radius: var(--r-
 
 /* images view */
 .with-filters { display: flex; gap: 16px; align-items: flex-start; }
-.filters { width: 280px; flex: none; position: sticky; top: 0; max-height: calc(100vh - 80px); overflow: auto;
+/* the filter panel fills the visible height; open sections share it (each can also be given a fixed height) */
+.filters { width: 280px; min-width: 200px; max-width: 600px; flex: none; position: sticky; top: 0;
+  height: calc(var(--content-h, 100vh) - 8px); display: flex; flex-direction: column; overflow: hidden;
   background: var(--surface-c-low); border-radius: var(--r-l); padding: 12px; }
+.filters h3 { flex: none; }
+.filters .secbody { flex: 0 1 auto; min-height: 56px; display: flex; flex-direction: column; overflow: hidden; }
+.filters .secbody > .field, .filters .secbody > .hint { flex: none; }
+.filters .secbody .scroll { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; }
+.filters .sizer { flex: none; height: 10px; margin: 2px 8px 0; cursor: row-resize; position: relative; border-radius: 5px; touch-action: none; }
+.filters .sizer::after { content: ""; position: absolute; left: 50%; top: 4px; width: 36px; height: 3px; margin-left: -18px;
+  border-radius: 2px; background: var(--outline-var); }
+.filters .sizer:hover::after, .filters .sizer.drag::after { background: var(--primary); }
+.filters .wsizer { position: absolute; top: 12px; bottom: 12px; right: 0; width: 6px; cursor: col-resize; border-radius: 3px; touch-action: none; }
+.filters .wsizer:hover, .filters .wsizer.drag { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+body.resizing, body.resizing * { user-select: none; }
 .filters h3 { font: 500 13px/20px inherit; color: var(--on-surface-var); margin: 14px 4px 6px; letter-spacing: .03em; }
 .filters h3:first-child { margin-top: 0; }
 .list-item { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px; border-radius: 18px;
@@ -118,7 +131,6 @@ select.sel { width: auto; height: 40px; padding: 0 12px; border-radius: var(--r-
 .list-item .n { color: var(--on-surface-var); font-size: 12px; }
 .list-item:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 .list-item.on { background: var(--secondary-container); color: var(--on-secondary-container); }
-.filters .scroll { max-height: 300px; overflow: auto; }
 .results { flex: 1; min-width: 0; }
 .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; min-height: 40px; }
 .toolbar .count { color: var(--on-surface-var); margin-right: auto; }

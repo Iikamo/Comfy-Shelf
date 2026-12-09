@@ -46,6 +46,7 @@ const I18N = {
     trash: "Trash", empty_trash: "Empty trash", trash_note: "Deleted images are kept here ({d}) until you empty the trash.",
     empty_confirm: "Permanently delete {n} images in the trash? This cannot be undone.", emptied: "Deleted {n} images permanently.",
     del_key: "Delete key: move to trash",
+    resize_h: "Drag to change the height (double-click: automatic)", resize_w: "Drag to change the width (double-click: reset)",
     show_seeds: "Show seed variants", show_seeds_tip: "Off: images whose settings match except for the seed are shown once (the newest)",
     f_gen: "Same settings", variants: "{n} seeds", see_variants: "Show all {n} seed variants",
     blur: "Blur thumbnails (hover to reveal)", images: "Images", loras: "LoRAs", howto: "How-to", workflows: "Workflows",
@@ -100,6 +101,7 @@ const I18N = {
     trash: "ゴミ箱", empty_trash: "ゴミ箱を空にする", trash_note: "削除した画像はゴミ箱を空にするまでここ（{d}）に残ります。",
     empty_confirm: "ゴミ箱の {n} 枚を完全に削除します。元に戻せません。よろしいですか？", emptied: "{n} 枚を完全に削除しました",
     del_key: "Delete キーでゴミ箱へ",
+    resize_h: "ドラッグで高さを変更（ダブルクリックで自動に戻す）", resize_w: "ドラッグで幅を変更（ダブルクリックで元に戻す）",
     show_seeds: "seed違いも表示", show_seeds_tip: "オフ: seed以外の設定が同じ画像は1枚（最新）だけ表示",
     f_gen: "同じ設定", variants: "{n} seed", see_variants: "seed違いの {n} 枚を見る",
     blur: "サムネイルをぼかす（マウスを乗せると表示）", images: "画像", loras: "LoRA", howto: "HowTo", workflows: "ワークフロー",
@@ -324,23 +326,100 @@ async function viewImages() {
   loadImages(true);
 }
 
+// drag a handle: onMove(dx, dy) while dragging, onDone() when released
+function drag(handle, onStart, onMove, onDone) {
+  handle.onpointerdown = e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    handle.setPointerCapture(e.pointerId); handle.classList.add("drag"); document.body.classList.add("resizing");
+    const x0 = e.clientX, y0 = e.clientY; onStart();
+    handle.onpointermove = ev => onMove(ev.clientX - x0, ev.clientY - y0);
+    handle.onpointerup = handle.onpointercancel = () => {
+      handle.classList.remove("drag"); document.body.classList.remove("resizing");
+      handle.onpointermove = handle.onpointerup = handle.onpointercancel = null; onDone();
+    };
+  };
+}
+
+function bindFilterSizers() {
+  const panel = $("#filters"); if (!panel) return;
+  const store = (key, fn) => { const v = JSON.parse(localStorage.getItem(key) || "{}"); fn(v); localStorage.setItem(key, JSON.stringify(v)); };
+  // section height: drag the bar under a section, double-click to go back to automatic
+  $$("#filters .sizer").forEach(h => {
+    const body = h.previousElementSibling, key = h.dataset.sec;
+    let h0 = 0;
+    drag(h, () => { h0 = body.getBoundingClientRect().height; body.dataset.fixed = "1"; },
+      (dx, dy) => { body.style.flex = `0 0 ${Math.max(56, Math.round(h0 + dy))}px`; layoutFilters(); },
+      () => store("lg.sech", v => { v[key] = Math.round(body.getBoundingClientRect().height); }));
+    h.ondblclick = () => { store("lg.sech", v => { delete v[key]; }); delete body.dataset.fixed; layoutFilters(); };
+  });
+  // panel width: drag the right edge, double-click to reset
+  const w = +localStorage.getItem("lg.fw"); if (w) panel.style.width = w + "px";
+  const ws = $("#filters .wsizer");
+  let w0 = 0;
+  drag(ws, () => { w0 = panel.getBoundingClientRect().width; },
+    dx => { panel.style.width = Math.max(200, Math.min(600, Math.round(w0 + dx))) + "px"; },
+    () => localStorage.setItem("lg.fw", Math.round(panel.getBoundingClientRect().width)));
+  ws.ondblclick = () => { localStorage.removeItem("lg.fw"); panel.style.width = ""; };
+  layoutFilters();
+}
+
+// Share the panel's height between the open sections that have no fixed height: each gets an equal share,
+// a section that needs less keeps only what it needs and the rest goes to the others.
+function layoutFilters() {
+  const panel = $("#filters"); if (!panel) return;
+  const autos = $$("#filters .secbody:not(.closed):not([data-fixed])");
+  autos.forEach(b => { b.style.flex = "0 0 0px"; });
+  const cs = getComputedStyle(panel);
+  let avail = panel.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  for (const el of panel.children) {
+    const s = getComputedStyle(el);
+    if (s.position === "absolute" || s.display === "none" || autos.includes(el)) continue;
+    avail -= el.getBoundingClientRect().height + parseFloat(s.marginTop) + parseFloat(s.marginBottom);
+  }
+  const natural = b => [...b.children].reduce((sum, c) => {
+    const s = getComputedStyle(c);
+    return sum + (c.classList.contains("scroll") ? c.scrollHeight : c.getBoundingClientRect().height) +
+      parseFloat(s.marginTop) + parseFloat(s.marginBottom);
+  }, 0);
+  const want = autos.map(b => ({ b, h: natural(b) })).sort((a, z) => a.h - z.h);
+  let left = Math.max(0, avail), n = want.length;
+  for (const w of want) {
+    const give = Math.max(56, Math.min(w.h, left / n));
+    w.b.style.flex = `0 0 ${Math.floor(give)}px`;
+    left -= give; n--;
+  }
+}
+
+// the visible height of the scrolling area, for panels that should reach the bottom of the window
+function trackContentHeight() {
+  const c = $("#content");
+  const set = () => { document.documentElement.style.setProperty("--content-h", c.clientHeight + "px"); layoutFilters(); };
+  set(); new ResizeObserver(set).observe(c);
+}
+trackContentHeight();
+
 function renderFilters() {
   const f = S.facets; if (!f || f.error || !$("#filters")) return;
   const item = (key, name, n, label) => `<div class="list-item ${S.filters[key] === name ? "on" : ""}" data-k="${key}" data-v="${esc(name)}">
       <span title="${esc(name)}">${esc(label ?? name)}</span><span class="n">${n}</span></div>`;
   const lq = (S.lfq || "").toLowerCase();
   const closed = JSON.parse(localStorage.getItem("lg.closed") || "[]");
-  const cur = { lora: v => v === "(none)" ? t("no_lora") : short(v), model: v => v === "(none)" ? "—" : short(v), folder: v => v || t("root"), tag: v => v };
+  const sizes = JSON.parse(localStorage.getItem("lg.sech") || "{}");
+  const cur ={ lora: v => v === "(none)" ? t("no_lora") : short(v), model: v => v === "(none)" ? "—" : short(v), folder: v => v || t("root"), tag: v => v };
   const sec = (key, body) => `<h3 class="sec ${closed.includes(key) ? "closed" : ""}" data-sec="${key}"><span>${esc(t("f_" + key))}</span>
       <span class="cur">${key in S.filters && closed.includes(key) ? esc(cur[key](S.filters[key])) : ""}</span>${icon("expand", "s")}</h3>
-      <div class="secbody ${closed.includes(key) ? "closed" : ""}">${body}</div>`;
+      <div class="secbody ${closed.includes(key) ? "closed" : ""}" ${sizes[key] ? `data-fixed="1" style="flex:0 0 ${sizes[key]}px"` : ""}>${body}</div>
+      ${closed.includes(key) ? "" : `<div class="sizer" data-sec="${key}" title="${esc(t("resize_h"))}"></div>`}`;
   $("#filters").innerHTML =
     sec("lora", `<div class="field" style="margin:0 4px 6px"><input id="lq" placeholder="${esc(t("filter_loras"))}" value="${esc(S.lfq || "")}"></div>
       <div class="scroll">${item("lora", "(none)", f.no_lora, t("no_lora"))}
       ${f.loras.filter(l => !lq || l.name.toLowerCase().includes(lq)).map(l => item("lora", l.name, l.n, short(l.name))).join("")}</div>`) +
     sec("model", `<div class="scroll">${f.models.map(m => item("model", m.name, m.n, m.name === "(none)" ? "—" : short(m.name))).join("")}</div>`) +
     sec("folder", `<div class="scroll">${f.folders.map(m => item("folder", m.name, m.n, m.name || t("root"))).join("")}</div>`) +
-    sec("tag", f.tags.length ? `<div class="scroll">${f.tags.map(m => item("tag", m.name, m.n)).join("")}</div>` : `<div class="hint" style="padding:0 8px">${esc(t("no_tags"))}</div>`);
+    sec("tag", f.tags.length ? `<div class="scroll">${f.tags.map(m => item("tag", m.name, m.n)).join("")}</div>` : `<div class="hint" style="padding:0 8px">${esc(t("no_tags"))}</div>`) +
+    `<div class="wsizer" title="${esc(t("resize_w"))}"></div>`;
+  bindFilterSizers();
   $$("#filters h3.sec").forEach(h => h.onclick = () => {
     const k = h.dataset.sec, list = JSON.parse(localStorage.getItem("lg.closed") || "[]");
     localStorage.setItem("lg.closed", JSON.stringify(list.includes(k) ? list.filter(x => x !== k) : [...list, k]));
