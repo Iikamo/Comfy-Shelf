@@ -46,6 +46,7 @@ const I18N = {
     trash: "Trash", empty_trash: "Empty trash", trash_note: "Deleted images are kept here ({d}) until you empty the trash.",
     empty_confirm: "Permanently delete {n} images in the trash? This cannot be undone.", emptied: "Deleted {n} images permanently.",
     del_key: "Delete key: move to trash",
+    same_settings: "Same settings, other seeds", back_to_list: "Back to the list", n_variants: "{n} images with the same settings",
     resize_h: "Drag to change the height (double-click: automatic)", resize_w: "Drag to change the width (double-click: reset)",
     show_seeds: "Show seed variants", show_seeds_tip: "Off: images whose settings match except for the seed are shown once (the newest)",
     f_gen: "Same settings", variants: "{n} seeds", see_variants: "Show all {n} seed variants",
@@ -101,6 +102,7 @@ const I18N = {
     trash: "ゴミ箱", empty_trash: "ゴミ箱を空にする", trash_note: "削除した画像はゴミ箱を空にするまでここ（{d}）に残ります。",
     empty_confirm: "ゴミ箱の {n} 枚を完全に削除します。元に戻せません。よろしいですか？", emptied: "{n} 枚を完全に削除しました",
     del_key: "Delete キーでゴミ箱へ",
+    same_settings: "同じ設定（seed違い）", back_to_list: "一覧に戻る", n_variants: "同じ設定の画像 {n} 枚",
     resize_h: "ドラッグで高さを変更（ダブルクリックで自動に戻す）", resize_w: "ドラッグで幅を変更（ダブルクリックで元に戻す）",
     show_seeds: "seed違いも表示", show_seeds_tip: "オフ: seed以外の設定が同じ画像は1枚（最新）だけ表示",
     f_gen: "同じ設定", variants: "{n} seed", see_variants: "seed違いの {n} 枚を見る",
@@ -235,9 +237,22 @@ const S = { filters: {}, q: "", sort: "new", fav: false, showSeeds: localStorage
             lf: { show: "all", hideAccel: true, sort: "count", q: "" }, cur: -1, list: [] };
 
 function route() {
-  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  const raw = location.hash.replace(/^#\/?/, "");
+  const qi = raw.indexOf("?");
+  const h = decodeURIComponent(qi < 0 ? raw : raw.slice(0, qi));
   const [view, ...rest] = h.split("/");
-  return { view: view || "images", arg: rest.join("/") };
+  return { view: view || "images", arg: rest.join("/"), query: new URLSearchParams(qi < 0 ? "" : raw.slice(qi + 1)) };
+}
+
+// Seed variants are a page of their own (#/images?gen=KEY), so the browser's Back button returns to the list
+// at the same place.
+function openVariants(key) {
+  if (route().view === "images" && !S.gen) S.back = { top: $("#content").scrollTop, n: S.items.length };
+  S.genNav = true;  // we pushed the history entry, so "back" can pop it (also returns to a LoRA page)
+  go("#/images?gen=" + encodeURIComponent(key));
+}
+function leaveVariants() {
+  if (S.genNav) { S.genNav = false; history.back(); } else go("#/images");
 }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 window.addEventListener("hashchange", render);
@@ -276,23 +291,30 @@ function render() {
 
 // ------------------------------------------------------------------ images
 function imagesParams(extra = {}) {
+  if (S.gen) return new URLSearchParams({ sort: S.sort, gen: S.gen, ...extra });  // the whole group, other filters aside
   const p = new URLSearchParams({ sort: S.sort, ...S.filters, ...extra });
   if (S.q) p.set("q", S.q);
   if (S.fav) p.set("fav", "1");
-  if (!S.showSeeds && !S.filters.gen && !S.trash) p.set("collapse", "1");
+  if (!S.showSeeds && !S.trash) p.set("collapse", "1");
   if (S.trash) p.set("trash", "1");
   return p;
 }
 
 async function viewImages() {
-  $("#topbar").innerHTML = `<h1>${esc(t("images"))}</h1>
+  S.gen = route().query.get("gen") || null;
+  const back = S.gen ? null : S.back;
+  S.back = S.gen ? S.back : null;
+  $("#topbar").innerHTML = S.gen
+    ? `<button class="icon-btn" id="genback" title="${esc(t("back_to_list"))}">${icon("back")}</button><h1>${esc(t("same_settings"))}</h1>`
+    : `<h1>${esc(t("images"))}</h1>
     <label class="search">${icon("search")}<input id="q" placeholder="${esc(t("search"))}" value="${esc(S.q)}"></label>`;
   $("#content").innerHTML = `<div class="view"><div class="with-filters">
       <aside class="filters" id="filters"></aside>
       <section class="results">
         <div class="toolbar">
           <span class="count" id="count"></span>
-          <span class="chips" id="active"></span>
+          ${S.gen ? `<button class="btn tonal s" id="genback2">${icon("back")}${esc(t("back_to_list"))}</button>` : ""}
+          <span class="chips" id="active" ${S.gen ? "hidden" : ""}></span>
           <label class="switch" title="${esc(t("show_seeds_tip"))}"><input type="checkbox" id="seeds" ${S.showSeeds ? "checked" : ""}>${esc(t("show_seeds"))}</label>
           <button class="chip ${S.fav ? "on" : ""}" id="fav">${icon("star", "s")}<span>${esc(t("favorites"))}</span></button>
           <button class="chip ${S.trash ? "on" : ""}" id="trash">${icon("delete", "s")}<span>${esc(t("trash"))}</span><span class="n" id="trashn"></span></button>
@@ -303,7 +325,8 @@ async function viewImages() {
         <div class="more"><button class="btn tonal" id="more">${esc(t("more"))}</button></div>
       </section></div></div>`;
   let timer;
-  $("#q").oninput = e => { clearTimeout(timer); timer = setTimeout(() => { S.q = e.target.value.trim(); loadImages(true); }, 300); };
+  if (S.gen) { $("#genback").onclick = leaveVariants; $("#genback2").onclick = leaveVariants; }
+  else $("#q").oninput = e => { clearTimeout(timer); timer = setTimeout(() => { S.q = e.target.value.trim(); loadImages(true); }, 300); };
   $("#sort").onchange = e => { S.sort = e.target.value; loadImages(true); };
   $("#fav").onclick = () => { S.fav = !S.fav; $("#fav").classList.toggle("on", S.fav); loadImages(true); };
   $("#more").onclick = () => loadImages(false);
@@ -323,7 +346,8 @@ async function viewImages() {
     $("#grid").insertAdjacentHTML("beforebegin", `<p class="hint">${esc(t("trash_note", { d: cfg.data_dir + "/trash" }))}</p>`);
   }
   renderFilters();
-  loadImages(true);
+  await loadImages(true, back ? back.n : 120);
+  if (back && $("#content")) $("#content").scrollTop = back.top;
 }
 
 // drag a handle: onMove(dx, dy) while dragging, onDone() when released
@@ -429,24 +453,25 @@ function renderFilters() {
   $$("#filters .list-item").forEach(el => el.onclick = () => {
     const k = el.dataset.k, v = el.dataset.v;
     if (S.filters[k] === v) delete S.filters[k]; else S.filters[k] = v;
+    if (S.gen) { S.back = null; go("#/images"); return; }
     renderFilters(); loadImages(true);
   });
 }
 
 function renderActive() {
   const box = $("#active"); if (!box) return;
-  const label = (k, v) => k === "gen" ? "" : k === "lora" ? (v === "(none)" ? t("no_lora") : short(v)) : k === "model" ? short(v) : k === "folder" ? (v || t("root")) : v;
+  const label = (k, v) => k === "lora" ? (v === "(none)" ? t("no_lora") : short(v)) : k === "model" ? short(v) : k === "folder" ? (v || t("root")) : v;
   box.innerHTML = Object.entries(S.filters).map(([k, v]) =>
     `<button class="chip input" data-k="${k}"><span>${esc(t("f_" + k))}${label(k, v) ? ": " + esc(label(k, v)) : ""}</span>${icon("close", "s")}</button>`).join("");
   $$("#active .chip").forEach(c => c.onclick = () => { delete S.filters[c.dataset.k]; renderFilters(); loadImages(true); });
 }
 
 let loadSeq = 0;
-async function loadImages(reset) {
+async function loadImages(reset, limit = 120) {
   if (!$("#grid")) return;
   const seq = reset ? ++loadSeq : loadSeq;
   if (reset) { S.offset = 0; S.items = []; $("#grid").innerHTML = ""; }
-  const r = await api("api/images?" + imagesParams({ offset: S.offset, limit: 120 }));
+  const r = await api("api/images?" + imagesParams({ offset: S.offset, limit: Math.min(500, Math.max(120, limit)) }));
   if (seq !== loadSeq || !$("#grid")) return;  // a newer search started, or the user left this view
   if (r.error) return snack(errText(r));
   S.total = r.total; const start = S.items.length; S.items.push(...r.items); S.offset += r.items.length;
@@ -455,14 +480,14 @@ async function loadImages(reset) {
     const d = document.createElement("div"); d.className = "card";
     const lo = it.loras.filter(l => !ACCEL.test(l[0])).map(l => short(l[0])).join(", ");
     d.innerHTML = `<img loading="lazy" src="thumb/${it.id}" alt="">${it.favorite ? `<span class="fav">${icon("star")}</span>` : ""}
-      ${it.variants > 1 && !S.filters.gen ? `<button class="variants" title="${esc(t("see_variants", { n: it.variants }))}">${esc(t("variants", { n: it.variants }))}</button>` : ""}
+      ${it.variants > 1 && !S.gen ? `<button class="variants" title="${esc(t("see_variants", { n: it.variants }))}">${esc(t("variants", { n: it.variants }))}</button>` : ""}
       <div class="meta" title="${esc(it.path)}">${esc(lo || short(it.model) || it.filename)}</div>`;
     d.onclick = cardClick(start + i);
     frag.appendChild(d);
   });
   $("#grid").appendChild(frag);
   if (!S.total) $("#grid").innerHTML = `<div class="empty">${esc(t("nothing"))}</div>`;
-  $("#count").textContent = t("n_images", { n: S.total });
+  $("#count").textContent = S.gen ? t("n_variants", { n: S.total }) : t("n_images", { n: S.total });
   $("#more").style.display = S.offset < S.total ? "" : "none";
   renderActive();
 }
@@ -544,7 +569,7 @@ async function openViewer(list, idx) {
     snack(t("restored")); dropFromList(d.id);
   };
   const sv = $("#seevar");
-  if (sv) sv.onclick = () => { closeViewer(); S.filters = { gen: d.gen_key }; S.facets = null; if (route().view === "images") viewImages(); else go("#/images"); };
+  if (sv) sv.onclick = () => { const key = d.gen_key; closeViewer(); openVariants(key); };
   const sb = $("#sendbtn");
   if (sb) sb.onclick = async () => {
     const name = window.prompt(t("send_name"), d.filename.replace(/\.[^.]+$/, ""));
@@ -557,7 +582,7 @@ async function openViewer(list, idx) {
 }
 function cardClick(k) {
   return e => {
-    if (e.target.closest(".variants")) { S.filters.gen = S.items[k].gen_key; loadImages(true); return; }
+    if (e.target.closest(".variants")) { openVariants(S.items[k].gen_key); return; }
     openViewer(S.items, k);
   };
 }
