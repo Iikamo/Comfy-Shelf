@@ -27,6 +27,7 @@ const ICONS = {
   light: "M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z",
   system: "M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z",
   robot: "M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z",
+  check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   delete: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
   restore: "M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9z",
   back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
@@ -45,7 +46,12 @@ const I18N = {
     restore_failed: "Could not restore: a file with the same name exists in the output folder.",
     trash: "Trash", empty_trash: "Empty trash", trash_note: "Deleted images are kept here ({d}) until you empty the trash.",
     empty_confirm: "Permanently delete {n} images in the trash? This cannot be undone.", emptied: "Deleted {n} images permanently.",
-    del_key: "Delete key: move to trash",
+    del_key: "Delete key: delete",
+    select: "Select", n_selected: "{n} selected", select_all: "Select all shown", clear_sel: "Clear",
+    del_one: "Delete this image? The file is deleted and cannot be restored.",
+    del_many: "Delete {n} images? The files are deleted and cannot be restored.",
+    dont_ask: "Don't ask again when deleting one image", del_done: "Deleted {n} images.", del_failed: "{n} could not be deleted (file in use?).",
+    sel_hint: "Click to select, Shift+click for a range, Ctrl+click also starts selecting. Delete key deletes the selection, Esc ends.",
     same_settings: "Same settings, other seeds", back_to_list: "Back to the list", n_variants: "{n} images with the same settings",
     resize_h: "Drag to change the height (double-click: automatic)", resize_w: "Drag to change the width (double-click: reset)",
     show_seeds: "Show seed variants", show_seeds_tip: "Off: images whose settings match except for the seed are shown once (the newest)",
@@ -101,7 +107,12 @@ const I18N = {
     restore_failed: "元に戻せません。出力フォルダに同じ名前のファイルがあります。",
     trash: "ゴミ箱", empty_trash: "ゴミ箱を空にする", trash_note: "削除した画像はゴミ箱を空にするまでここ（{d}）に残ります。",
     empty_confirm: "ゴミ箱の {n} 枚を完全に削除します。元に戻せません。よろしいですか？", emptied: "{n} 枚を完全に削除しました",
-    del_key: "Delete キーでゴミ箱へ",
+    del_key: "Delete キーで削除",
+    select: "選択", n_selected: "{n} 枚選択中", select_all: "表示中をすべて選択", clear_sel: "解除",
+    del_one: "この画像を削除しますか？ ファイルも削除され、元に戻せません。",
+    del_many: "{n} 枚の画像を削除しますか？ ファイルも削除され、元に戻せません。",
+    dont_ask: "1枚ずつ削除するときは次から確認しない", del_done: "{n} 枚削除しました", del_failed: "{n} 枚は削除できませんでした（使用中のファイル？）",
+    sel_hint: "クリックで選択、Shift+クリックで範囲選択。Ctrl+クリックでも選択を始められます。Delete キーで削除、Esc で終了。",
     same_settings: "同じ設定（seed違い）", back_to_list: "一覧に戻る", n_variants: "同じ設定の画像 {n} 枚",
     resize_h: "ドラッグで高さを変更（ダブルクリックで自動に戻す）", resize_w: "ドラッグで幅を変更（ダブルクリックで元に戻す）",
     show_seeds: "seed違いも表示", show_seeds_tip: "オフ: seed以外の設定が同じ画像は1枚（最新）だけ表示",
@@ -317,10 +328,12 @@ async function viewImages() {
           <span class="chips" id="active" ${S.gen ? "hidden" : ""}></span>
           <label class="switch" title="${esc(t("show_seeds_tip"))}"><input type="checkbox" id="seeds" ${S.showSeeds ? "checked" : ""}>${esc(t("show_seeds"))}</label>
           <button class="chip ${S.fav ? "on" : ""}" id="fav">${icon("star", "s")}<span>${esc(t("favorites"))}</span></button>
-          <button class="chip ${S.trash ? "on" : ""}" id="trash">${icon("delete", "s")}<span>${esc(t("trash"))}</span><span class="n" id="trashn"></span></button>
+          <button class="chip ${S.trash ? "on" : ""}" id="trash" hidden>${icon("delete", "s")}<span>${esc(t("trash"))}</span><span class="n" id="trashn"></span></button>
+          <button class="chip" id="selbtn">${icon("check", "s")}<span>${esc(t("select"))}</span></button>
           ${S.trash ? `<button class="btn text s danger" id="emptytrash">${esc(t("empty_trash"))}</button>` : ""}
           <select class="sel" id="sort">${["new", "old", "rating", "name"].map(s => `<option value="${s}" ${S.sort === s ? "selected" : ""}>${esc(t("sort_" + s))}</option>`).join("")}</select>
         </div>
+        <div class="selbar" id="selbar" hidden></div>
         <div class="grid" id="grid"></div>
         <div class="more"><button class="btn tonal" id="more">${esc(t("more"))}</button></div>
       </section></div></div>`;
@@ -331,6 +344,8 @@ async function viewImages() {
   $("#fav").onclick = () => { S.fav = !S.fav; $("#fav").classList.toggle("on", S.fav); loadImages(true); };
   $("#more").onclick = () => loadImages(false);
   $("#trash").onclick = () => { S.trash = !S.trash; viewImages(); };
+  $("#selbtn").onclick = () => setSelMode(!S.selMode);
+  S.sel = new Set(); S.selMode = false; S.lastSel = null;
   const et = $("#emptytrash");
   if (et) et.onclick = async () => {
     if (!S.total || !window.confirm(t("empty_confirm", { n: S.total }))) return;
@@ -341,6 +356,7 @@ async function viewImages() {
   $("#seeds").onchange = e => { S.showSeeds = e.target.checked; localStorage.setItem("lg.seeds", S.showSeeds ? "1" : "0"); loadImages(true); };
   if (!S.facets) S.facets = await api("api/facets");
   if ($("#trashn")) $("#trashn").textContent = S.facets.trash ? S.facets.trash : "";
+  if ($("#trash")) $("#trash").hidden = !(S.facets.trash || S.trash);
   if (S.trash && $("#grid")) {
     const cfg = S.cfg || (S.cfg = await api("api/config"));
     $("#grid").insertAdjacentHTML("beforebegin", `<p class="hint">${esc(t("trash_note", { d: cfg.data_dir + "/trash" }))}</p>`);
@@ -470,16 +486,16 @@ let loadSeq = 0;
 async function loadImages(reset, limit = 120) {
   if (!$("#grid")) return;
   const seq = reset ? ++loadSeq : loadSeq;
-  if (reset) { S.offset = 0; S.items = []; $("#grid").innerHTML = ""; }
+  if (reset) { S.offset = 0; S.items = []; $("#grid").innerHTML = ""; if (S.sel) { S.sel.clear(); S.lastSel = null; } }
   const r = await api("api/images?" + imagesParams({ offset: S.offset, limit: Math.min(500, Math.max(120, limit)) }));
   if (seq !== loadSeq || !$("#grid")) return;  // a newer search started, or the user left this view
   if (r.error) return snack(errText(r));
   S.total = r.total; const start = S.items.length; S.items.push(...r.items); S.offset += r.items.length;
   const frag = document.createDocumentFragment();
   r.items.forEach((it, i) => {
-    const d = document.createElement("div"); d.className = "card";
+    const d = document.createElement("div"); d.className = "card" + (S.sel && S.sel.has(it.id) ? " selected" : ""); d.dataset.id = it.id;
     const lo = it.loras.filter(l => !ACCEL.test(l[0])).map(l => short(l[0])).join(", ");
-    d.innerHTML = `<img loading="lazy" src="thumb/${it.id}" alt="">${it.favorite ? `<span class="fav">${icon("star")}</span>` : ""}
+    d.innerHTML = `<img loading="lazy" src="thumb/${it.id}" alt=""><span class="check">${icon("check")}</span>${it.favorite ? `<span class="fav">${icon("star")}</span>` : ""}
       ${it.variants > 1 && !S.gen ? `<button class="variants" title="${esc(t("see_variants", { n: it.variants }))}">${esc(t("variants", { n: it.variants }))}</button>` : ""}
       <div class="meta" title="${esc(it.path)}">${esc(lo || short(it.model) || it.filename)}</div>`;
     d.onclick = cardClick(start + i);
@@ -490,6 +506,7 @@ async function loadImages(reset, limit = 120) {
   $("#count").textContent = S.gen ? t("n_variants", { n: S.total }) : t("n_images", { n: S.total });
   $("#more").style.display = S.offset < S.total ? "" : "none";
   renderActive();
+  updateSel();
 }
 
 // ------------------------------------------------------------------ image viewer
@@ -582,40 +599,126 @@ async function openViewer(list, idx) {
 }
 function cardClick(k) {
   return e => {
-    if (e.target.closest(".variants")) { openVariants(S.items[k].gen_key); return; }
+    if (e.target.closest(".variants") && !S.selMode) { openVariants(S.items[k].gen_key); return; }
+    if (S.selMode || e.ctrlKey || e.metaKey || e.shiftKey) { toggleSel(k, e.shiftKey); return; }
     openViewer(S.items, k);
   };
+}
+
+// ---- multi-select
+function setSelMode(on) {
+  S.selMode = on;
+  if (!on) { S.sel.clear(); S.lastSel = null; }
+  updateSel();
+}
+function toggleSel(k, range) {
+  if (!S.selMode) S.selMode = true;
+  const id = S.items[k].id;
+  if (range && S.lastSel !== null) {
+    const [a, b] = [Math.min(S.lastSel, k), Math.max(S.lastSel, k)];
+    for (let i = a; i <= b; i++) S.sel.add(S.items[i].id);
+  } else if (S.sel.has(id)) S.sel.delete(id); else S.sel.add(id);
+  S.lastSel = k;
+  updateSel();
+}
+function updateSel() {
+  const grid = $("#grid"), bar = $("#selbar"); if (!grid || !bar) return;
+  grid.classList.toggle("selmode", S.selMode);
+  $("#selbtn")?.classList.toggle("on", S.selMode);
+  $$("#grid .card").forEach(c => c.classList.toggle("selected", S.sel.has(+c.dataset.id)));
+  bar.hidden = !S.selMode;
+  if (!S.selMode) { bar.innerHTML = ""; return; }
+  bar.innerHTML = `<span class="n">${esc(t("n_selected", { n: S.sel.size }))}</span>
+    <button class="btn text s" id="sel-all">${esc(t("select_all"))}</button>
+    <button class="btn text s" id="sel-clear">${esc(t("clear_sel"))}</button>
+    <span class="hint">${esc(t("sel_hint"))}</span>
+    <span style="flex:1"></span>
+    <button class="btn filled s danger-fill" id="sel-del" ${S.sel.size ? "" : "disabled"}>${icon("delete")}${esc(t("delete"))}</button>
+    <button class="icon-btn" id="sel-close" title="Esc">${icon("close")}</button>`;
+  $("#sel-all").onclick = () => { S.items.forEach(it => S.sel.add(it.id)); updateSel(); };
+  $("#sel-clear").onclick = () => { S.sel.clear(); S.lastSel = null; updateSel(); };
+  $("#sel-del").onclick = deleteSelected;
+  $("#sel-close").onclick = () => setSelMode(false);
+}
+
+// ---- a small Material dialog that returns true / false (Enter confirms, Esc cancels)
+function confirmDialog(text, okLabel, dontAskKey) {
+  return new Promise(resolve => {
+    const dlg = $("#dialog");
+    dlg.innerHTML = `<div class="dialog" style="width:min(440px,calc(100vw - 32px))"><p style="margin:0;font-size:15px;line-height:1.6">${esc(text)}</p>
+      ${dontAskKey ? `<label class="switch"><input type="checkbox" id="cf-dont">${esc(t("dont_ask"))}</label>` : ""}
+      <div class="actions"><button class="btn text" id="cf-no">${esc(t("cancel"))}</button>
+        <button class="btn filled danger-fill" id="cf-yes">${icon("delete")}${esc(okLabel)}</button></div></div>`;
+    dlg.classList.add("on");
+    const done = ok => {
+      if (ok && dontAskKey && $("#cf-dont")?.checked) localStorage.setItem(dontAskKey, "1");
+      document.removeEventListener("keydown", onKey, true);
+      dlg.classList.remove("on"); dlg.innerHTML = ""; resolve(ok);
+    };
+    const onKey = e => {
+      if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); done(false); }
+      if (e.key === "Enter") { e.stopPropagation(); e.preventDefault(); done(true); }
+    };
+    document.addEventListener("keydown", onKey, true);
+    $("#cf-no").onclick = () => done(false);
+    $("#cf-yes").onclick = () => done(true);
+    dlg.onclick = e => { if (e.target === dlg) done(false); };
+    $("#cf-yes").focus();
+  });
+}
+
+async function deleteIds(ids) {
+  const r = await api("api/delete", { ids });
+  if (r.error) { snack(errText(r)); return null; }
+  if (r.failed && r.failed.length) snack(t("del_failed", { n: r.failed.length }), 5000);
+  else snack(t("del_done", { n: r.deleted.length }));
+  S.facets = null; S.loras = null;
+  return r.deleted;
+}
+
+async function deleteSelected() {
+  const ids = [...S.sel]; if (!ids.length) return;
+  if (!await confirmDialog(ids.length === 1 ? t("del_one") : t("del_many", { n: ids.length }), t("delete"))) return;
+  const done = await deleteIds(ids); if (!done) return;
+  const top = $("#content").scrollTop, n = S.items.length;
+  setSelMode(false);
+  await loadImages(true, n);  // reload: in grouped view another image of the group may take the deleted one's place
+  if ($("#content")) $("#content").scrollTop = top;
+}
+
+function removeFromGrid(ids) {
+  const gone = new Set(ids);
+  for (let i = S.items.length - 1; i >= 0; i--) if (gone.has(S.items[i].id)) S.items.splice(i, 1);  // in place: the viewer holds this array
+  $$("#grid .card").forEach(c => { if (gone.has(+c.dataset.id)) c.remove(); });
+  $$("#grid .card").forEach((c, k) => c.onclick = cardClick(k));
+  S.total = Math.max(0, S.total - ids.length); S.offset = Math.max(0, S.offset - ids.length);
+  if ($("#count")) $("#count").textContent = S.gen ? t("n_variants", { n: S.total }) : t("n_images", { n: S.total });
 }
 
 function dropFromList(id) {
   // remove the image from the open list (and the grid), then show the next one
   const list = S.list, i = list.findIndex(x => x.id === id);
-  if (i >= 0) list.splice(i, 1);
-  if (list === S.items) {
-    S.total = Math.max(0, S.total - 1); S.offset = Math.max(0, S.offset - 1);
-    const card = $$("#grid .card")[i]; if (card) card.remove();
-    $$("#grid .card").forEach((c, k) => c.onclick = cardClick(k));
-    if ($("#count")) $("#count").textContent = t("n_images", { n: S.total });
-  }
+  if (list === S.items) removeFromGrid([id]); else if (i >= 0) list.splice(i, 1);
   S.facets = null; S.loras = null;
-  if (!list.length) closeViewer(); else openViewer(list, Math.min(i, list.length - 1));
+  if (!list.length) closeViewer(); else openViewer(list, Math.min(Math.max(i, 0), list.length - 1));
 }
 
 async function deleteCurrent() {
   const it = S.list[S.cur]; if (!it) return;
-  const r = await api("api/delete", { ids: [it.id] });
-  if (r.error) return snack(errText(r));
-  dropFromList(it.id);
-  snack(t("deleted"), 6000, { label: t("undo"), fn: async () => {
-    const u = await api("api/restore", { ids: [it.id] });
-    snack(u.error || !u.restored.length ? t("restore_failed") : t("restored"));
-    if (route().view === "images") loadImages(true);
-  } });
+  if (!localStorage.getItem("lg.noconfirm") && !await confirmDialog(t("del_one"), t("delete"), "lg.noconfirm")) return;
+  const done = await deleteIds([it.id]);
+  if (done && done.includes(it.id)) dropFromList(it.id);
 }
 
 function closeViewer() { $("#viewer").classList.remove("on"); $("#viewer").innerHTML = ""; S.cur = -1; }
 document.addEventListener("keydown", e => {
-  if (S.cur < 0 || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  if (S.cur < 0 && S.selMode) {
+    if (e.key === "Escape") setSelMode(false);
+    if (e.key === "Delete") deleteSelected();
+    return;
+  }
+  if (S.cur < 0) return;
   if (e.key === "Escape") closeViewer();
   if (e.key === "ArrowLeft") openViewer(S.list, S.cur - 1);
   if (e.key === "ArrowRight") openViewer(S.list, S.cur + 1);

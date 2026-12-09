@@ -5,7 +5,7 @@
 A local gallery for your ComfyUI outputs, organized around LoRAs.
 
 - **Images**: indexes every image in `output/`. You can search prompts and filter by LoRA, model, folder or tag. Images can be rated, favorited, tagged and annotated.
-- **Delete** images from the viewer (button or Delete key). They go to the gallery's trash, not straight to oblivion: *Undo*, restore from the Trash view, or empty the trash to delete for good.
+- **Delete** images: one at a time from the viewer (button or Delete key), or several at once with *Select* (Shift+click for a range, Ctrl+click to start selecting). The files are deleted for good after a confirmation; for single images you can turn the confirmation off.
 - Group images that differ only by seed (*Show seed variants* switch).
 - **LoRA pages** combine three sources:
   - what the file itself says: base model, rank, training images, trigger candidates from the training tags

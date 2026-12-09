@@ -280,37 +280,40 @@ class Gallery:
             return None
         return p
 
-    # ------------------------------------------------------------ trash (files are moved, not deleted)
+    # ------------------------------------------------------------ delete
     def delete_images(self, ids):
-        out = self.cfg.output_dir.resolve()
-        done = []
+        """delete the image files for good (and their rows and thumbnails)"""
+        out, trash = self.cfg.output_dir.resolve(), self.cfg.trash_dir.resolve()
+        done, failed = [], []
         with self.lock:
             con = self.connect()
             try:
-                for img_id in ids:
-                    r = con.execute("SELECT path, trashed FROM images WHERE id=?", (int(img_id),)).fetchone()
-                    if not r or r["trashed"]:
+                for img_id in dict.fromkeys(int(i) for i in ids):
+                    r = con.execute("SELECT path, trashed FROM images WHERE id=?", (img_id,)).fetchone()
+                    if not r:
                         continue
-                    src = (out / r["path"]).resolve()
-                    if out not in src.parents or not src.exists():
+                    root = trash if r["trashed"] else out
+                    f = (root / (r["trashed"] or r["path"])).resolve()
+                    if root not in f.parents:
+                        failed.append(img_id)
                         continue
-                    rel = r["path"]
-                    dst = self.cfg.trash_dir / rel
-                    n = 2
-                    while dst.exists():
-                        dst = self.cfg.trash_dir / f"{Path(rel).with_suffix('')}_{n}{Path(rel).suffix}"
-                        n += 1
-                    dst.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(src), str(dst))
-                    trel = dst.relative_to(self.cfg.trash_dir).as_posix()
-                    # the row leaves its path, so a new file created there later gets a row of its own
-                    con.execute("UPDATE images SET trashed=?, orig_path=path, path=?, missing=1 WHERE id=?",
-                                (trel, "trash:" + trel, int(img_id)))
-                    done.append(int(img_id))
+                    try:
+                        if f.exists():
+                            f.unlink()
+                    except OSError:  # locked or read-only: keep the row so the image does not silently vanish
+                        failed.append(img_id)
+                        continue
+                    t = self.cfg.thumbs_dir / f"{img_id}.webp"
+                    if t.exists():
+                        t.unlink()
+                    con.execute("DELETE FROM images WHERE id=?", (img_id,))
+                    done.append(img_id)
                 con.commit()
             finally:
                 con.close()
-        return {"deleted": done}
+        return {"deleted": done, "failed": failed}
+
+    # Images moved to the trash by older versions can still be restored or emptied.
 
     def restore_images(self, ids):
         done, failed = [], []

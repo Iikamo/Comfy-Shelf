@@ -271,3 +271,22 @@ body.blur .card, body.blur .lcard .cover, body.blur .samples img { overflow: hid
   background: transparent; color: var(--primary-container); font: 500 14px inherit; cursor: pointer; }
 :root[data-theme="dark"] .snack-act { color: var(--on-primary); }
 .snack-act:hover { background: rgba(127,127,127,.15); }
+
+/* multi-select */
+.card .check { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; border-radius: 14px; display: none;
+  place-items: center; background: rgba(0,0,0,.45); color: transparent; border: 2px solid rgba(255,255,255,.85); }
+.card .check svg { width: 18px; height: 18px; }
+.grid.selmode .card .check { display: grid; }
+.grid.selmode .card .variants { display: none; }
+.grid.selmode .card img { transition: transform .15s; }
+.card.selected { box-shadow: 0 0 0 3px var(--primary); }
+.card.selected img { transform: scale(.94); border-radius: var(--r-s); }
+.card.selected .check { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.selbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px;
+  padding: 8px 8px 8px 16px; border-radius: var(--r-l); background: var(--secondary-container); color: var(--on-secondary-container); box-shadow: var(--elev1); }
+.selbar[hidden] { display: none; }
+.selbar .n { font-weight: 500; }
+.selbar .hint { color: inherit; opacity: .75; font-size: 12px; }
+.btn.danger-fill { background: var(--error); color: var(--surface); }
+
+[hidden] { display: none !important; }
