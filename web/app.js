@@ -77,7 +77,7 @@ const I18N = {
     import_help: "Paste notes (or choose a .md file). Each section (## heading) that names a LoRA file such as `name.safetensors` becomes that LoRA's notes.",
     overwrite: "Overwrite existing notes", import_done: "Imported {a}, skipped {b} (already had notes).", choose_file: "Choose file",
     howto_empty: "No LoRA has notes yet. Open a LoRA and press Edit, or import your Markdown notes.",
-    saved_workflows: "Saved workflows", updated: "Updated", download: "Download",
+    saved_workflows: "Saved workflows", wf_here: "These are the workflows already in ComfyUI's workflow folder ({dir}). Open them in ComfyUI from the Workflows sidebar under the same name; no download needed.", wf_dl_tip: "Download a copy (only to share it or keep it elsewhere)", updated: "Updated", download: "Download",
     prompt: "Prompt", negative: "Negative prompt", settings: "Settings", size: "Size", created: "Created", source: "Source",
     workflow: "Workflow", send_comfy: "Save to ComfyUI", wf_json: "Download JSON", api_json: "API JSON", params_txt: "Parameters",
     image_file: "Image", converted_note: "This image has no editor workflow; it is rebuilt from the generation settings (auto layout).",
@@ -138,7 +138,7 @@ const I18N = {
     import_help: "メモを貼り付けるか .md ファイルを選びます。`名前.safetensors` のようにLoRAファイル名を含む各見出し（##）の内容が、そのLoRAの説明になります。",
     overwrite: "既存の説明も上書きする", import_done: "{a} 件取り込み、{b} 件はスキップ（説明あり）", choose_file: "ファイルを選択",
     howto_empty: "説明のあるLoRAがまだありません。LoRAを開いて「編集」するか、Markdownのメモを取り込んでください。",
-    saved_workflows: "保存済みワークフロー", updated: "更新", download: "ダウンロード",
+    saved_workflows: "保存済みワークフロー", wf_here: "ここに並んでいるのは、ComfyUI のワークフローフォルダ（{dir}）にすでに入っているワークフローです。ComfyUI の左の「ワークフロー」から同じ名前で開けるので、ダウンロードはいりません。", wf_dl_tip: "コピーをダウンロード（人に渡すときや別の場所に残すときだけ）", updated: "更新", download: "ダウンロード",
     prompt: "プロンプト", negative: "ネガティブ", settings: "設定", size: "サイズ", created: "作成", source: "形式",
     workflow: "ワークフロー", send_comfy: "ComfyUI に保存", wf_json: "JSONをダウンロード", api_json: "API形式JSON", params_txt: "パラメータ",
     image_file: "画像", converted_note: "この画像にはワークフローが残っていないため、生成設定から自動で組み立てます（ノードは自動配置）。",
@@ -1012,11 +1012,14 @@ async function viewWorkflows() {
   $("#topbar").innerHTML = `<h1>${esc(t("saved_workflows"))}</h1>`;
   $("#content").innerHTML = `<div class="view"><div class="progress"></div></div>`;
   S.facets = await api("api/facets");
+  const cfgInfo = S.cfg || (S.cfg = await api("api/config"));
   const wf = S.facets.workflows || [];
-  $("#content").innerHTML = `<div class="view"><div class="panel" style="padding:0;overflow:hidden">
+  $("#content").innerHTML = `<div class="view">
+    <p class="hint" style="margin:0 0 12px">${esc(t("wf_here", { dir: cfgInfo.workflows_dir || "" }))}</p>
+    <div class="panel" style="padding:0;overflow:hidden">
     <table class="table"><tr><th>${esc(t("workflow"))}</th><th>${esc(t("updated"))}</th><th></th></tr>
     ${wf.map(w => `<tr><td>${esc(w.path)}</td><td class="hint">${esc(fmtTime(w.mtime))}</td>
-      <td style="text-align:right"><a class="btn text s" href="api/saved_workflow/${w.id}">${icon("download")}${esc(t("download"))}</a></td></tr>`).join("")}
+      <td style="text-align:right"><a class="btn text s" href="api/saved_workflow/${w.id}" download title="${esc(t("wf_dl_tip"))}">${icon("download")}JSON</a></td></tr>`).join("")}
     </table>${wf.length ? "" : `<div class="empty">${esc(t("nothing"))}</div>`}</div></div>`;
 }
 
