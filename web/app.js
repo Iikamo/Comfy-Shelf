@@ -79,11 +79,11 @@ const I18N = {
     howto_empty: "No LoRA has notes yet. Open a LoRA and press Edit, or import your Markdown notes.",
     saved_workflows: "Saved workflows", updated: "Updated", download: "Download",
     prompt: "Prompt", negative: "Negative prompt", settings: "Settings", size: "Size", created: "Created", source: "Source",
-    workflow: "Workflow", send_comfy: "Send to ComfyUI", wf_json: "Workflow JSON", api_json: "API JSON", params_txt: "Parameters",
+    workflow: "Workflow", send_comfy: "Save to ComfyUI", wf_json: "Download JSON", api_json: "API JSON", params_txt: "Parameters",
     image_file: "Image", converted_note: "This image has no editor workflow; it is rebuilt from the generation settings (auto layout).",
     drag_note: "You can also drag the image itself onto ComfyUI.",
-    send_note: "\"Send to ComfyUI\" saves into the \"{dir}\" folder of ComfyUI's workflow list.",
-    send_name: "Workflow name in ComfyUI", sent: "Saved to ComfyUI: {p}\nOpen it from the Workflows sidebar (refresh the list if needed).",
+    send_note: "\"Save to ComfyUI\" puts it straight into the \"{dir}\" folder of ComfyUI's workflow list (no download needed).",
+    send_name: "Workflow name in ComfyUI", sent: "Saved to ComfyUI: {p}\nOpen it from the Workflows sidebar (refresh the list if needed).", sent_existed: "Already in ComfyUI: {p}",
     rating: "Rating", favorite: "Favorite", unfavorite: "Unfavorite", tags: "Tags (comma separated)", memo: "Notes",
     regen: "Change settings and generate", open: "Open", seed: "Seed", steps: "Steps", cfg: "CFG", count: "Images",
     seed_hint: "empty = random", count_hint: "seed +1 for each extra image", lora_strength: "LoRA strengths",
@@ -140,11 +140,11 @@ const I18N = {
     howto_empty: "説明のあるLoRAがまだありません。LoRAを開いて「編集」するか、Markdownのメモを取り込んでください。",
     saved_workflows: "保存済みワークフロー", updated: "更新", download: "ダウンロード",
     prompt: "プロンプト", negative: "ネガティブ", settings: "設定", size: "サイズ", created: "作成", source: "形式",
-    workflow: "ワークフロー", send_comfy: "ComfyUIへ送る", wf_json: "ワークフローJSON", api_json: "API形式JSON", params_txt: "パラメータ",
+    workflow: "ワークフロー", send_comfy: "ComfyUI に保存", wf_json: "JSONをダウンロード", api_json: "API形式JSON", params_txt: "パラメータ",
     image_file: "画像", converted_note: "この画像にはワークフローが残っていないため、生成設定から自動で組み立てます（ノードは自動配置）。",
     drag_note: "画像そのものを ComfyUI にドラッグしてもワークフローが開きます。",
-    send_note: "「ComfyUIへ送る」は ComfyUI のワークフロー一覧の「{dir}」フォルダに保存します。",
-    send_name: "ComfyUI に保存するワークフロー名", sent: "ComfyUI に保存しました: {p}\n左の「ワークフロー」から開けます（出ないときは一覧を更新）。",
+    send_note: "「ComfyUI に保存」を押すと、ダウンロードせずに ComfyUI のワークフロー一覧の「{dir}」フォルダへ直接入ります。",
+    send_name: "ComfyUI に保存するワークフロー名", sent: "ComfyUI に保存しました: {p}\n左の「ワークフロー」から開けます（出ないときは一覧を更新）。", sent_existed: "保存済みです: {p}",
     rating: "評価", favorite: "お気に入り", unfavorite: "お気に入り解除", tags: "タグ（カンマ区切り）", memo: "メモ",
     regen: "設定を変えて再生成", open: "開く", seed: "seed", steps: "steps", cfg: "CFG", count: "枚数",
     seed_hint: "空欄でランダム", count_hint: "2枚目以降は seed +1", lora_strength: "LoRA 強度",
@@ -549,8 +549,8 @@ async function openViewer(list, idx) {
       <div class="kv">${settings.map(([k, val]) => `<div>${esc(k)}</div><div>${esc(val)}</div>`).join("")}</div>
       <h4>${esc(t("workflow"))}</h4>
       <div class="row">
-        ${(d.has_workflow || d.has_prompt) ? `<button class="btn filled s" id="sendbtn">${icon("send")}${esc(t("send_comfy"))}</button>
-          <a class="btn outlined s" href="api/workflow/${d.id}">${icon("download")}${esc(t("wf_json"))}</a>` : ""}
+        ${(d.has_workflow || d.has_prompt) ? `<button class="btn filled s" id="sendbtn">${icon("download")}${esc(t("send_comfy"))}</button>
+          <a class="btn text s" href="api/workflow/${d.id}" download>${esc(t("wf_json"))}</a>` : ""}
         ${d.has_prompt ? `<a class="btn text s" href="api/prompt/${d.id}">${esc(t("api_json"))}</a>` : ""}
         ${d.has_params ? `<a class="btn text s" href="api/params/${d.id}">${esc(t("params_txt"))}</a>` : ""}
         <a class="btn text s" href="img/${d.id}" download>${esc(t("image_file"))}</a>
@@ -589,10 +589,10 @@ async function openViewer(list, idx) {
   if (sv) sv.onclick = () => { const key = d.gen_key; closeViewer(); openVariants(key); };
   const sb = $("#sendbtn");
   if (sb) sb.onclick = async () => {
-    const name = window.prompt(t("send_name"), d.filename.replace(/\.[^.]+$/, ""));
-    if (name === null) return;
-    const r = await api("api/send/" + d.id, { name });
-    snack(r.error ? errText(r) : t("sent", { p: r.path }), 6000);
+    sb.disabled = true;
+    const r = await api("api/send/" + d.id, { name: d.filename.replace(/\.[^.]+$/, "") });
+    sb.disabled = false;
+    snack(r.error ? errText(r) : t(r.existed ? "sent_existed" : "sent", { p: r.path }), 6000);
   };
   const ro = $("#regenopen");
   if (ro) ro.onclick = () => openRegen(d);

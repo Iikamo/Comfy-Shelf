@@ -763,11 +763,17 @@ class Gallery:
         stem = stem[:120] or "workflow"
         if re.fullmatch(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", stem, re.I):
             stem = "_" + stem
+        text = json.dumps(wf, ensure_ascii=False)
         dst, n = folder / f"{stem}.json", 2
         while dst.exists():
+            try:
+                if dst.read_text(encoding="utf-8") == text:  # saved before: do not make a copy
+                    return {"path": f"{self.cfg.send_subdir}/{dst.name}", "converted": converted, "existed": True}
+            except (OSError, UnicodeDecodeError):
+                pass
             dst, n = folder / f"{stem}_{n}.json", n + 1
-        dst.write_text(json.dumps(wf, ensure_ascii=False), encoding="utf-8")
-        return {"path": f"{self.cfg.send_subdir}/{dst.name}", "converted": converted}
+        dst.write_text(text, encoding="utf-8")
+        return {"path": f"{self.cfg.send_subdir}/{dst.name}", "converted": converted, "existed": False}
 
     def editable(self, img_id):
         r = self._row(img_id)

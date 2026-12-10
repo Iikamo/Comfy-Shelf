@@ -13,7 +13,7 @@ A local gallery for your ComfyUI outputs, organized around LoRAs.
   - your own notes (Markdown)
 - **How-to page**: all your LoRA notes on one page with a table of contents. You can import existing Markdown notes and export everything back to `.md`.
 - **Workflows**:
-  - Send any image's workflow back to ComfyUI's workflow list.
+  - Save any image's workflow straight into ComfyUI's workflow list with one click (no download, no copying files).
   - Download it as JSON.
   - Images that only kept the API prompt (no editor workflow) are rebuilt into a loadable workflow.
 - **Re-generate**: change the prompt, seed, steps, CFG or LoRA strengths and queue it on ComfyUI. The results appear in the gallery.
