@@ -59,6 +59,22 @@ Options:
 | `--host` / `--port` | default `127.0.0.1:8190` |
 | `--config` | JSON file with the same settings (see `config.example.json`) |
 | `--index-only` | update the database and exit |
+| `--window` | open in its own desktop window instead of a browser (see below) |
+
+### Desktop window (Windows)
+
+Comfy Shelf can also run as a desktop app in its own window instead of a browser tab. It is the same standalone server, shown in a [pywebview](https://pywebview.flowrl.com/) window (Microsoft Edge WebView2, which comes with Windows 10/11). Closing the window stops the server.
+
+```
+python -m pip install pywebview
+python run_shelf.py --comfy-dir C:\path\to\ComfyUI --window
+```
+
+Or double-click `run_shelf_window.bat` (it reads `config.json` like `run_shelf.bat`, or takes the ComfyUI folder as its first argument). To use a specific Python, such as a venv, set `SHELF_PYTHON` to its `python.exe`.
+
+- If the port is already taken (for example the browser version is running), the window takes a free port instead.
+- Theme and language are kept in `<data-dir>/webview/`. They are stored per address, so keep `--port` fixed to keep them.
+- Links to other sites and "open image in a new tab" open in your normal browser. Download buttons ask where to save (starting in your Downloads folder).
 
 ## LoRA notes are Markdown files (let your AI agent write them)
 

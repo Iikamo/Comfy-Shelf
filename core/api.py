@@ -127,7 +127,10 @@ def _get(g, parts, q):
         if not f:
             return error("not_found", status=404)
         ctype = "image/webp" if head == "thumb" else (mimetypes.guess_type(str(f))[0] or "image/png")
-        return Response(200, content_type=ctype, file=f, headers={"Cache-Control": "max-age=3600"})
+        headers = {"Cache-Control": "max-age=3600"}
+        if head == "img":  # shown inline, but saved under its own name (not "1234") by download links
+            headers["Content-Disposition"] = f"inline; filename*=UTF-8''{urllib.parse.quote(f.name)}"
+        return Response(200, content_type=ctype, file=f, headers=headers)
     if head != "api" or len(parts) < 2:
         return error("not_found", status=404)
     what = parts[1]

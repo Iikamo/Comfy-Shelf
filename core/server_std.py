@@ -52,7 +52,11 @@ def make_handler(g, allowed_hosts):
     return Handler
 
 
-def serve(cfg, host="127.0.0.1", port=8190):
+def make_server(cfg, host="127.0.0.1", port=8190, fallback_port=False):
+    """Index, start auto-indexing and bind the server (not serving yet).
+
+    fallback_port: if the port is taken, take any free port instead of exiting (the window app
+    does not need a fixed address)."""
     g = Gallery(cfg)
     g.index_all(verbose=True)
     g.start_auto_index()
@@ -62,6 +66,7 @@ def serve(cfg, host="127.0.0.1", port=8190):
         allowed = set(LOCAL_HOSTS) | {host.lower()}
     if not cfg.check_host:
         allowed = None
+
     class Server(ThreadingHTTPServer):
         # on Windows SO_REUSEADDR lets a second copy bind the same port silently; fail loudly instead
         allow_reuse_address = sys.platform != "win32"
@@ -69,12 +74,24 @@ def serve(cfg, host="127.0.0.1", port=8190):
     try:
         srv = Server((host, port), make_handler(g, allowed))
     except OSError as e:
-        raise SystemExit(f"[comfy-shelf] cannot listen on {host}:{port} ({e}). Is it already running? Try --port.")
-    shown = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
+        if not fallback_port:
+            raise SystemExit(f"[comfy-shelf] cannot listen on {host}:{port} ({e}). Is it already running? Try --port.")
+        print(f"[comfy-shelf] port {port} is in use, taking a free one")
+        srv = Server((host, 0), make_handler(g, allowed))
     if not is_loopback(host):
         print(f"[comfy-shelf] WARNING: listening on {host or 'all interfaces'}. There is no login: anyone who can "
               "reach this port can view, re-generate and delete your images.")
-    print(f"[comfy-shelf] http://{shown}:{port}/  (Ctrl+C to stop)")
+    return srv
+
+
+def server_url(srv, host):
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
+    return f"http://{shown}:{srv.server_address[1]}/"
+
+
+def serve(cfg, host="127.0.0.1", port=8190):
+    srv = make_server(cfg, host, port)
+    print(f"[comfy-shelf] {server_url(srv, host)}  (Ctrl+C to stop)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

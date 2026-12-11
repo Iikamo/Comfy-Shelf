@@ -71,6 +71,21 @@ python run_shelf.py --comfy-dir C:\path\to\ComfyUI
 
 毎回同じ設定で起動したい場合は、`config.example.json` を `config.json` という名前でコピーして書き換えてください。オプションの一覧は [README.md](README.md#standalone) にあります。
 
+### 専用ウィンドウで開く（Windows）
+
+ブラウザのタブではなく、デスクトップアプリのように専用のウィンドウで開くこともできます。中身は上の単体起動と同じサーバーで、それを [pywebview](https://pywebview.flowrl.com/) のウィンドウ（Windows 10/11 に入っている Microsoft Edge WebView2）で表示します。ウィンドウを閉じるとサーバーも止まります。
+
+```
+python -m pip install pywebview
+python run_shelf.py --comfy-dir C:\path\to\ComfyUI --window
+```
+
+`run_shelf_window.bat` をダブルクリックしても起動できます。`run_shelf.bat` と同じく `config.json` があればそれを読み、なければ最初の引数に ComfyUI のフォルダを渡します。venv などの特定の Python を使いたいときは、環境変数 `SHELF_PYTHON` にその `python.exe` のパスを入れてください。
+
+- ポートがすでに使われている（ブラウザ版が起動中など）ときは、空いているポートを自動で使います。
+- テーマと言語の設定は `<data-dir>/webview/` に保存されます。アドレスごとに保存されるので、設定を残したいときは `--port` を固定してください。
+- 外部サイトへのリンクや「画像を新しいタブで開く」は、いつものブラウザで開きます。ダウンロードボタンを押すと保存先を聞かれます（最初は「ダウンロード」フォルダ）。
+
 ## 使い方メモは AI エージェントに書かせられます
 
 LoRA の使い方メモは、LoRA 1 つにつき 1 つの Markdown ファイルとして、次のフォルダに保存されています。
